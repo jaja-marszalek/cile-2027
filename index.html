@@ -215,34 +215,24 @@
       </div>
     </section>
 
-    <!-- 3. ČTENÍ + 30denní heatmapa -->
-    <section class="bg-white dark:bg-darkCard rounded-3xl p-5 shadow-sm border border-black/[0.03] dark:border-white/5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-2xl bg-sage/15 text-sage flex items-center justify-center">
-            <i data-lucide="book-open" class="w-5 h-5"></i>
+    <!-- 3. VEČERNÍ CHECKLIST (Čtení, Zelenina, Sladké, Deník) -->
+    <section class="bg-white dark:bg-darkCard rounded-3xl p-2 shadow-sm border border-black/[0.03] dark:border-white/5 divide-y divide-black/5 dark:divide-white/5">
+      <!-- Čtení -->
+      <div class="flex items-center justify-between p-3.5 cursor-pointer habit-row" data-habit="reading">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-sage/15 text-sage flex items-center justify-center">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
           </div>
           <div>
-            <h2 class="font-semibold text-sm">Čtení</h2>
-            <p class="text-[11px] text-neutral-500 dark:text-neutral-400">Alespoň 10 minut denně</p>
+            <div class="text-sm font-medium habit-title">Čtení</div>
+            <div class="text-[11px] text-neutral-400">Alespoň 10 minut denně</div>
           </div>
         </div>
-        <button id="checkReading" class="w-10 h-10 rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90">
-          <i data-lucide="check" class="w-5 h-5 text-white opacity-0 transition-opacity"></i>
+        <button id="checkReading" class="w-9 h-9 rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90 pointer-events-none">
+          <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
         </button>
       </div>
 
-      <div>
-        <div class="flex items-center justify-between text-[10px] text-neutral-400 mb-1.5">
-          <span>Posledních 30 dní</span>
-          <span id="readingStreak">0 / 30 dní</span>
-        </div>
-        <div id="readingHeatmap" class="grid grid-cols-10 gap-1.5"></div>
-      </div>
-    </section>
-
-    <!-- 4. VEČERNÍ CHECKLIST (Zelenina, Sladké, Deník) -->
-    <section class="bg-white dark:bg-darkCard rounded-3xl p-2 shadow-sm border border-black/[0.03] dark:border-white/5 divide-y divide-black/5 dark:divide-white/5">
       <!-- Zelenina -->
       <div class="flex items-center justify-between p-3.5 cursor-pointer habit-row" data-habit="veggies">
         <div class="flex items-center gap-3">
@@ -640,23 +630,6 @@
         }
       });
 
-      // 30denní heatmapa čtení
-      const rGrid = document.getElementById('readingHeatmap');
-      rGrid.innerHTML = '';
-      let readTotal = 0;
-      for (let i = 29; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const k = toDateKey(d);
-        const isRead = state.days[k]?.reading;
-        if (isRead) readTotal++;
-        const cell = document.createElement('div');
-        cell.className = `h-4 rounded-sm ${isRead ? 'bg-sage' : 'bg-cream dark:bg-white/10'} ${k === selectedDateKey ? 'ring-2 ring-sageDark' : ''}`;
-        cell.title = formatDateCZ(k);
-        rGrid.appendChild(cell);
-      }
-      document.getElementById('readingStreak').textContent = `${readTotal} / 30 dní`;
-
       renderWeight();
       renderYearAndMonthHeatmaps();
       lucide.createIcons();
@@ -664,19 +637,19 @@
 
     function toggleCheckStyle(id, checked) {
       const btn = document.getElementById(id);
-      const icon = btn.querySelector('i');
+      const icon = btn.querySelector('svg, i');
       if (checked) {
-        btn.className = id === 'checkReading'
-          ? 'w-10 h-10 rounded-full bg-sage border-2 border-sage flex items-center justify-center transition active:scale-90'
-          : 'w-9 h-9 rounded-full bg-sage border-2 border-sage flex items-center justify-center transition active:scale-90';
-        icon.classList.remove('opacity-0');
-        icon.classList.add('opacity-100');
+        btn.className = 'w-9 h-9 pointer-events-none rounded-full bg-sage border-2 border-sage flex items-center justify-center transition active:scale-90';
+        if (icon) {
+          icon.classList.remove('opacity-0');
+          icon.classList.add('opacity-100');
+        }
       } else {
-        btn.className = id === 'checkReading'
-          ? 'w-10 h-10 rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90'
-          : 'w-9 h-9 rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90';
-        icon.classList.add('opacity-0');
-        icon.classList.remove('opacity-100');
+        btn.className = 'w-9 h-9 pointer-events-none rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90';
+        if (icon) {
+          icon.classList.add('opacity-0');
+          icon.classList.remove('opacity-100');
+        }
       }
     }
 
@@ -973,13 +946,6 @@
         saveState();
         render();
       });
-    });
-
-    document.getElementById('checkReading').addEventListener('click', () => {
-      const day = getDayData(selectedDateKey);
-      day.reading = !day.reading;
-      saveState();
-      render();
     });
 
     document.querySelectorAll('.habit-row').forEach(row => {
