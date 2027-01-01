@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="cs" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Moje cíle 2027</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        // Teplý minimalismus - světlý režim
+                        cream: '#F7F5F2',
+                        ink: '#2D2D2D',
+                        muted: '#6E6D6A',
+                        // Teplý minimalismus - tmavý režim
+                        night: '#1E1E1D',
+                        'night-card': '#2A2A28',
+                        'night-ink': '#EAE7E1',
+                        'night-muted': '#A3A09A',
+                        // Akcentové barvy
+                        sage: {
+                            DEFAULT: '#7B9E89',
+                            light: '#EBF2EE',
+                            dark: '#334239',
+                        },
+                        water: {
+                            DEFAULT: '#6E98B3',
+                            light: '#E9F1F6',
+                            dark: '#2A3942',
+                        },
+                        gold: {
+                            DEFAULT: '#D4A359',
+                            light: '#FAF3E7',
+                            dark: '#423623',
+                        },
+                        // Barvy pro 90denní heatmapu
+                        heat: {
+                            green: '#7B9E89',   // 5/5
+                            yellow: '#DFC47B',  // 3-4/5
+                            orange: '#D89A74',  // 1-2/5
+                            red: '#C87A7A',     // 0/5
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(45, 45, 45, 0.045)',
+                        'soft-dark': '0 4px 20px -2px rgba(0, 0, 0, 0.28)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        .card {
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .progress-smooth {
+            transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease;
+        }
+        .dumbbell-btn svg {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s ease;
+        }
+        .dumbbell-btn:active svg {
+            transform: scale(0.9);
+        }
+        .check-circle {
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+        }
+        .check-btn:active .check-circle {
+            transform: scale(0.92);
+        }
+        /* Plynulé sbalování / rozbalování váhy */
+        .accordion-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.3s ease;
+        }
+        .accordion-content.open {
+            grid-template-rows: 1fr;
+        }
+        .accordion-inner {
+            overflow: hidden;
+        }
+        /* Jemná toast notifikace */
+        #toast {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+    </style>
+</head>
+<body class="bg-cream text-ink dark:bg-night dark:text-night-ink font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast notifikace (místo alert) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-ink dark:bg-night-ink text-white dark:text-night text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none translate-y-2 whitespace-nowrap">
+        Uloženo
+    </div>
+
+    <!-- Hlavní kontejner optimalizovaný pro mobil -->
+    <div class="w-full max-w-md mx-auto flex-1 flex flex-col px-4 pt-6 pb-12 sm:pt-10">
+
+        <!-- 1. HORNÍ LIŠTA -->
+        <header class="mb-6">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <p id="current-date" class="text-xs font-medium text-muted dark:text-night-muted mb-1 capitalize">Pátek, 1. ledna 2027</p>
+                    <h1 class="text-2xl font-bold tracking-tight">Moje cíle 2027</h1>
+                </div>
+
+                <!-- Přepínač Den / Noc -->
+                <button id="theme-toggle" type="button" aria-label="Přepnout denní nebo noční režim"
+                    class="shrink-0 flex items-center gap-1.5 bg-white dark:bg-night-card border border-black/5 dark:border-white/10 shadow-soft dark:shadow-soft-dark px-3 py-2 rounded-full text-sm transition active:scale-95">
+                    <span id="theme-icon-sun" class="transition-opacity duration-200" aria-hidden="true">☀️</span>
+                    <span class="w-7 h-4 bg-black/10 dark:bg-white/15 rounded-full relative inline-flex items-center p-0.5 transition-colors">
+                        <span id="theme-knob" class="w-3 h-3 rounded-full bg-ink dark:bg-night-ink transition-transform duration-200 translate-x-0 dark:translate-x-3"></span>
+                    </span>
+                    <span id="theme-icon-moon" class="opacity-40 transition-opacity duration-200" aria-hidden="true">🌙</span>
+                </button>
+            </div>
+
+            <!-- Denní souhrn (Splněno: X z 5) -->
+            <div class="bg-white dark:bg-night-card rounded-2xl p-4 shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] card">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-sm font-medium text-muted dark:text-night-muted">Dnešní pokrok</span>
+                    <span id="daily-summary-text" class="text-sm font-semibold">Splněno: 0 z 5</span>
+                </div>
+                <div class="w-full h-2 bg-black/[0.06] dark:bg-white/10 rounded-full overflow-hidden">
+                    <div id="daily-summary-bar" class="h-full bg-sage rounded-full progress-smooth" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- HLAVNÍ SEZNAM KARTIČEK -->
+        <main class="flex-1 flex flex-col gap-4">
+
+            <!-- 2. KARTA 1 – VODA (cíl 2 l splněno, 3 l maximum) -->
+            <section class="bg-white dark:bg-night-card rounded-2xl p-5 shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] card">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-water-light dark:bg-water-dark text-water flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.25c0 0-6.75 7.25-6.75 12a6.75 6.75 0 0013.5 0c0-4.75-6.75-12-6.75-12z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold leading-tight">Voda</h2>
+                            <p class="text-xs text-muted dark:text-night-muted">2 l splněno · 3 l maximum</p>
+                        </div>
+                    </div>
+                    <span id="water-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full"></span>
+                </div>
+
+                <!-- Aktuální hodnota -->
+                <div class="flex items-baseline justify-between mb-2">
+                    <div>
+                        <span id="water-current" class="text-2xl font-bold tracking-tight">0 l</span>
+                        <span class="text-sm text-muted dark:text-night-muted font-medium"> / 3 l</span>
+                    </div>
+                    <button id="btn-water-reset" type="button" class="text-xs text-muted dark:text-night-muted hover:text-ink dark:hover:text-night-ink transition px-1.5 py-1">
+                        Vynulovat
+                    </button>
+                </div>
+
+                <!-- Progress bar s ryskami na 2 l a 3 l -->
+                <div class="relative w-full h-3.5 bg-black/[0.06] dark:bg-white/10 rounded-full overflow-hidden mb-1.5">
+                    <div id="water-bar" class="h-full bg-water rounded-full progress-smooth" style="width: 0%"></div>
+                    <!-- Ryska 2 l (66.66%) -->
+                    <div class="absolute top-0 bottom-0 w-[2px] bg-white/95 dark:bg-night/80 z-10" style="left: 66.66%;" title="Splněno (2 l)"></div>
+                </div>
+                <div class="relative h-4 text-[10px] font-medium text-muted dark:text-night-muted mb-4">
+                    <span class="absolute left-0">0 l</span>
+                    <span class="absolute -translate-x-1/2" style="left: 66.66%;">2 l</span>
+                    <span class="absolute right-0">3 l</span>
+                </div>
+
+                <!-- Rychlá tlačítka -->
+                <div class="flex items-center gap-2">
+                    <button id="btn-water-stanley" type="button"
+                        class="flex-1 bg-water text-white font-semibold text-sm py-3 px-2 rounded-xl hover:opacity-95 active:scale-[0.98] transition shadow-sm whitespace-nowrap">
+                        +1 l (Stanley)
+                    </button>
+                    <button id="btn-water-half" type="button"
+                        class="bg-water-light dark:bg-water-dark text-water font-semibold text-sm py-3 px-3 rounded-xl hover:opacity-90 active:scale-[0.98] transition whitespace-nowrap">
+                        +0,5 l
+                    </button>
+                    <button id="btn-water-glass" type="button"
+                        class="bg-water-light dark:bg-water-dark text-water font-semibold text-sm py-3 px-3 rounded-xl hover:opacity-90 active:scale-[0.98] transition whitespace-nowrap">
+                        +0,25 l
+                    </button>
+                    <button id="btn-water-minus" type="button" aria-label="Odebrat 0,25 litru"
+                        class="bg-black/[0.05] dark:bg-white/10 text-ink dark:text-night-ink font-semibold text-sm py-3 px-3 rounded-xl hover:bg-black/10 dark:hover:bg-white/15 active:scale-[0.98] transition whitespace-nowrap">
+                        −
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. KARTA 2 – CVIČENÍ (týdenní cíl) -->
+            <section class="bg-white dark:bg-night-card rounded-2xl p-5 shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] card">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold leading-tight">Cvičení</h2>
+                        <p id="workout-subtitle" class="text-xs text-muted dark:text-night-muted mt-0.5">0 / 3 tento týden</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="workout-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full"></span>
+                    </div>
+                </div>
+
+                <!-- 3 interaktivní činky -->
+                <div id="dumbbells-container" class="grid grid-cols-3 gap-3">
+                    <!-- Generováno přes JS -->
+                </div>
+
+                <div class="flex items-center justify-between mt-3.5 pt-2.5 border-t border-black/[0.04] dark:border-white/[0.06]">
+                    <span class="text-[11px] text-muted dark:text-night-muted">2× splněno · 3× superpecka</span>
+                    <button id="btn-workout-reset" type="button" class="text-[11px] font-semibold text-muted dark:text-night-muted hover:text-ink dark:hover:text-night-ink underline underline-offset-2 transition">
+                        Resetovat týden
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4. KARTA 3 – ČTENÍ (min. 10 min denně + 30denní heatmapa) -->
+            <section class="bg-white dark:bg-night-card rounded-2xl p-5 shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] card">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold leading-tight">Čtení</h2>
+                        <p class="text-xs text-muted dark:text-night-muted mt-0.5">
+                            Min. 10 min denně · <span id="reading-streak" class="font-semibold text-ink dark:text-night-ink">Řada: 0 dní</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Přepínač Dnes přečteno -->
+                <button id="btn-reading-toggle" type="button"
+                    class="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl font-semibold text-sm border transition-all active:scale-[0.98] mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                    </svg>
+                    <span id="reading-btn-label">Dnes přečteno</span>
+                </button>
+
+                <!-- 30denní heatmapa čtení -->
+                <div>
+                    <div class="flex items-center justify-between text-[11px] text-muted dark:text-night-muted mb-2">
+                        <span>Posledních 30 dní čtení</span>
+                        <span id="reading-heatmap-info">Klepni pro detail</span>
+                    </div>
+                    <div id="reading-heatmap" class="grid grid-cols-10 gap-1.5">
+                        <!-- Generováno přes JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. KARTA 4 – VEČERNÍ CHECKLIST -->
+            <section class="flex flex-col gap-3" aria-label="Večerní checklist">
+                <!-- Zelenina -->
+                <button type="button" data-check="veggies" class="check-btn w-full bg-white dark:bg-night-card rounded-2xl p-4 shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] flex items-center justify-between gap-4 text-left card">
+                    <div class="min-w-0">
+                        <h3 class="check-title text-base font-semibold leading-snug transition-colors">Zelenina (400 g denně)</h3>
+                        <p class="text-xs text-muted dark:text-night-muted mt-0.5">Večerní odškrtnutí</p>
+                    </div>
+                    <div class="check-circle shrink-0 w-9 h-9 rounded-full border-2 border-black/15 dark:border-white/20 flex items-center justify-center text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 check-icon opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                    </div>
+                </button>
+
+                <!-- Bez přejídání sladkým -->
+                <button type="button" data-check="sweets" class="check-btn w-full bg-white dark:bg-night-card rounded-2xl p-4 shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] flex items-center justify-between gap-4 text-left card">
+                    <div class="min-w-0">
+                        <h3 class="check-title text-base font-semibold leading-snug transition-colors">Bez přejídání sladkým</h3>
+                        <p class="text-xs text-muted dark:text-night-muted mt-0.5">Žádné vyrabování šuplete</p>
+                    </div>
+                    <div class="check-circle shrink-0 w-9 h-9 rounded-full border-2 border-black/15 dark:border-white/20 flex items-center justify-center text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 check-icon opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                    </div>
+                </button>
+
+                <!-- Psaní deníku -->
+                <button type="button" data-check="journal" class="check-btn w-full bg-white dark:bg-night-card rounded-2xl p-4 shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] flex items-center justify-between gap-4 text-left card">
+                    <div class="min-w-0">
+                        <h3 class="check-title text-base font-semibold leading-snug transition-colors">Psaní deníku</h3>
+                        <p class="text-xs text-muted dark:text-night-muted mt-0.5">Ideálně denně</p>
+                    </div>
+                    <div class="check-circle shrink-0 w-9 h-9 rounded-full border-2 border-black/15 dark:border-white/20 flex items-center justify-center text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 check-icon opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                    </div>
+                </button>
+            </section>
+
+            <!-- 6. TLAČÍTKO: ULOŽIT DEN DO 90DENNÍ VÝZVY -->
+            <section class="pt-1">
+                <button id="btn-save-day" type="button"
+                    class="w-full bg-ink dark:bg-sage text-white font-semibold text-sm py-3.5 px-5 rounded-2xl shadow-soft dark:shadow-soft-dark hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                    <span>Uložit den do 90denní výzvy</span>
+                </button>
+                <p class="text-[11px] text-muted dark:text-night-muted text-center mt-2">
+                    Zaznamená dnešních 5 cílů do mřížky dole a vynuluje je pro další den. Cvičení a váha zůstanou.
+                </p>
+            </section>
+
+            <!-- 7. SBALOVACÍ KARTA – VÁHA (Accordion) -->
+            <section class="bg-white dark:bg-night-card rounded-2xl shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] card overflow-hidden">
+                <button id="weight-accordion-btn" type="button" aria-expanded="false"
+                    class="w-full p-5 flex items-center justify-between gap-3 text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-sage-light dark:bg-sage-dark text-sage flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold leading-tight">Váha</h2>
+                            <p id="weight-header-value" class="text-xs text-muted dark:text-night-muted mt-0.5">Zatím nezadáno</p>
+                        </div>
+                    </div>
+                    <svg id="weight-chevron" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-muted dark:text-night-muted transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                    </svg>
+                </button>
+
+                <!-- Sbalovací obsah -->
+                <div id="weight-accordion-content" class="accordion-content">
+                    <div class="accordion-inner">
+                        <div class="px-5 pb-5 pt-1 border-t border-black/[0.04] dark:border-white/[0.06]">
+                            <!-- Vstup a uložení -->
+                            <form id="weight-form" class="flex items-center gap-2 mt-3 mb-4">
+                                <div class="relative flex-1">
+                                    <input id="weight-input" type="number" step="0.1" min="20" max="300" inputmode="decimal" placeholder="Např. 64,5"
+                                        class="w-full bg-cream dark:bg-night border border-black/10 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sage/50 transition">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted dark:text-night-muted">kg</span>
+                                </div>
+                                <button type="submit"
+                                    class="bg-sage text-white font-semibold text-sm py-2.5 px-4 rounded-xl hover:opacity-95 active:scale-[0.98] transition whitespace-nowrap">
+                                    Uložit váhu
+                                </button>
+                            </form>
+
+                            <!-- SVG čárový graf -->
+                            <div class="bg-cream/70 dark:bg-night/60 rounded-xl p-3 mb-4 border border-black/[0.03] dark:border-white/[0.05]">
+                                <div id="weight-chart-container" class="w-full h-40 flex items-center justify-center text-xs text-muted dark:text-night-muted">
+                                    Zadej alespoň 1 váhu pro zobrazení grafu
+                                </div>
+                            </div>
+
+                            <!-- Poslední záznamy -->
+                            <div id="weight-history-wrapper" class="hidden">
+                                <h3 class="text-xs font-semibold text-muted dark:text-night-muted mb-2">Poslední záznamy</h3>
+                                <ul id="weight-history-list" class="flex flex-col gap-1.5 max-h-40 overflow-y-auto">
+                                    <!-- Generováno přes JS -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. KARTA DOLE – 90DENNÍ HEATMAPA -->
+            <section class="bg-white dark:bg-night-card rounded-2xl p-5 shadow-soft dark:shadow-soft-dark border border-black/[0.03] dark:border-white/[0.06] card">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-base font-bold leading-tight">90denní výzva</h2>
+                        <p id="challenge-counter" class="text-xs text-muted dark:text-night-muted mt-0.5">Den 0 / 90</p>
+                    </div>
+                    <span id="challenge-tooltip" class="text-[11px] font-medium text-muted dark:text-night-muted bg-cream dark:bg-night px-2.5 py-1 rounded-full">
+                        Klepni na čtvereček
+                    </span>
+                </div>
+
+                <!-- Mřížka 90 čtverečků (10 sloupců × 9 řádků) -->
+                <div id="challenge-heatmap" class="grid grid-cols-10 gap-1.5 mb-4">
+                    <!-- Generováno přes JS -->
+                </div>
+
+                <!-- Legenda barev -->
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[10px] font-medium text-muted dark:text-night-muted pt-3 border-t border-black/[0.04] dark:border-white/[0.06]">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-[3px] bg-heat-green inline-block"></span>
+                        <span>Vše (5/5)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-[3px] bg-heat-yellow inline-block"></span>
+                        <span>Více jak ½ (3–4)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-[3px] bg-heat-orange inline-block"></span>
+                        <span>Méně jak ½ (1–2)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-[3px] bg-heat-red inline-block"></span>
+                        <span>Nic (0/5)</span>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- PATIČKA -->
+        <footer class="mt-8 text-center">
+            <p class="text-[11px] text-muted dark:text-night-muted">Všechna data jsou uložena lokálně v tomto prohlížeči</p>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * Klíče pro localStorage
+         */
+        const STORAGE_KEY = 'moje_cile_2027_v3';
+        const THEME_KEY = 'moje_cile_2027_theme';
+
+        /**
+         * Výchozí stav aplikace
+         * - current: aktivní neuložený den (NEVYMAZÁVÁ se automaticky o půlnoci!)
+         * - workouts: počet tréninků v aktuálním týdnu (0..3)
+         * - readingHistory: pole 30 booleanů nebo objekt { dayNumber: bool } pro 30denní heatmapu
+         * - challengeDays: pole uložených dnů 90denní výzvy [{ day, score, date, details }]
+         * - weightLogs: pole záznamů váhy [{ id, date, value }]
+         */
+        function createEmptyState() {
+            return {
+                current: {
+                    water: 0,
+                    reading: false,
+                    veggies: false,
+                    sweets: false,
+                    journal: false
+                },
+                workouts: 0,
+                readingHistory: [], // pole posledních max. 30 boolean hodnot (uložených dnů)
+                challengeDays: [],  // max 90 dnů
+                weightLogs: []      // [{ id, date, value }]
+            };
+        }
+
+        let state = createEmptyState();
+        let toastTimer = null;
+
+        /**
+         * Pomocné funkce
+         */
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = {
+                        current: {
+                            water: Number(parsed.current?.water) || 0,
+                            reading: Boolean(parsed.current?.reading),
+                            veggies: Boolean(parsed.current?.veggies),
+                            sweets: Boolean(parsed.current?.sweets),
+                            journal: Boolean(parsed.current?.journal)
+                        },
+                        workouts: Math.max(0, Math.min(3, Number(parsed.workouts) || 0)),
+                        readingHistory: Array.isArray(parsed.readingHistory) ? parsed.readingHistory.slice(-30) : [],
+                        challengeDays: Array.isArray(parsed.challengeDays) ? parsed.challengeDays.slice(0, 90) : [],
+                        weightLogs: Array.isArray(parsed.weightLogs) ? parsed.weightLogs : []
+                    };
+                }
+            } catch (e) {
+                console.error('Chyba při načítání dat:', e);
+                state = createEmptyState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Chyba při ukládání dat:', e);
+            }
+        }
+
+        function showToast(message) {
+            const el = document.getElementById('toast');
+            el.textContent = message;
+            el.classList.remove('opacity-0', 'translate-y-2');
+            el.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                el.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        function formatCzechDate(date = new Date()) {
+            return new Intl.DateTimeFormat('cs-CZ', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            }).format(date);
+        }
+
+        function formatShortDate(date = new Date()) {
+            return new Intl.DateTimeFormat('cs-CZ', {
+                day: 'numeric',
+                month: 'numeric'
+            }).format(date);
+        }
+
+        function formatLiters(val) {
+            return val.toLocaleString('cs-CZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' l';
+        }
+
+        function countCurrentDailyScore() {
+            const c = state.current;
+            let score = 0;
+            if (c.water >= 2) score++;
+            if (c.reading) score++;
+            if (c.veggies) score++;
+            if (c.sweets) score++;
+            if (c.journal) score++;
+            return score;
+        }
+
+        /**
+         * Přepínač Den / Noc
+         */
+        function applyTheme(isDark) {
+            const html = document.documentElement;
+            const sun = document.getElementById('theme-icon-sun');
+            const moon = document.getElementById('theme-icon-moon');
+            if (isDark) {
+                html.classList.add('dark');
+                sun.classList.add('opacity-40');
+                moon.classList.remove('opacity-40');
+            } else {
+                html.classList.remove('dark');
+                sun.classList.remove('opacity-40');
+                moon.classList.add('opacity-40');
+            }
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            applyTheme(saved === 'dark');
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                const isDark = !document.documentElement.classList.contains('dark');
+                applyTheme(isDark);
+                localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+                renderWeightChart(); // Překreslit graf pro nový kontrast
+            });
+        }
+
+        /**
+         * 1. Vykreslení: Horní lišta
+         */
+        function renderHeader() {
+            document.getElementById('current-date').textContent = formatCzechDate();
+            const score = countCurrentDailyScore();
+            document.getElementById('daily-summary-text').textContent = `Splněno: ${score} z 5`;
+            document.getElementById('daily-summary-bar').style.width = `${(score / 5) * 100}%`;
+        }
+
+        /**
+         * 2. Vykreslení: Voda
+         */
+        function renderWater() {
+            const w = Math.round(state.current.water * 100) / 100;
+            const pct = Math.min(100, (w / 3) * 100);
+
+            document.getElementById('water-current').textContent = formatLiters(w);
+            const bar = document.getElementById('water-bar');
+            const badge = document.getElementById('water-badge');
+
+            bar.style.width = `${pct}%`;
+            bar.classList.remove('bg-water', 'bg-sage', 'bg-gold');
+
+            if (w >= 3) {
+                bar.classList.add('bg-gold');
+                badge.textContent = 'Maximum!';
+                badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-gold-light dark:bg-gold-dark text-gold';
+            } else if (w >= 2) {
+                bar.classList.add('bg-sage');
+                badge.textContent = 'Splněno';
+                badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-sage-light dark:bg-sage-dark text-sage';
+            } else {
+                bar.classList.add('bg-water');
+                badge.className = 'hidden';
+            }
+        }
+
+        /**
+         * 3. Vykreslení: Cvičení (3 SVG činky)
+         */
+        function getDumbbellSVG() {
+            return `
+                <svg viewBox="0 0 64 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-12 h-7">
+                    <rect x="6" y="6" width="8" height="24" rx="3" fill="currentColor"/>
+                    <rect x="15" y="10" width="5" height="16" rx="2" fill="currentColor"/>
+                    <rect x="20" y="15" width="24" height="6" rx="2" fill="currentColor"/>
+                    <rect x="44" y="10" width="5" height="16" rx="2" fill="currentColor"/>
+                    <rect x="50" y="6" width="8" height="24" rx="3" fill="currentColor"/>
+                </svg>
+            `;
+        }
+
+        function renderWorkouts() {
+            const count = state.workouts;
+            const container = document.getElementById('dumbbells-container');
+            const subtitle = document.getElementById('workout-subtitle');
+            const badge = document.getElementById('workout-badge');
+
+            container.innerHTML = '';
+
+            if (count === 0) {
+                subtitle.textContent = '0 / 3 tento týden';
+                badge.className = 'hidden';
+            } else if (count === 1) {
+                subtitle.textContent = '1 / 3 — dobrý start';
+                badge.className = 'hidden';
+            } else if (count === 2) {
+                subtitle.textContent = '2 / 3 tento týden';
+                badge.textContent = 'Splněno!';
+                badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-sage-light dark:bg-sage-dark text-sage';
+            } else {
+                subtitle.textContent = '3 / 3 tento týden';
+                badge.textContent = 'Superpecka!';
+                badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-gold-light dark:bg-gold-dark text-gold';
+            }
+
+            for (let i = 1; i <= 3; i++) {
+                const isActive = i <= count;
+                let colorClasses = 'bg-black/[0.04] dark:bg-white/[0.06] text-black/20 dark:text-white/20 border-transparent';
+
+                if (isActive) {
+                    if (count === 1) {
+                        colorClasses = 'bg-water-light dark:bg-water-dark text-water border-water/30';
+                    } else if (count === 2) {
+                        colorClasses = 'bg-sage-light dark:bg-sage-dark text-sage border-sage/30';
+                    } else {
+                        colorClasses = 'bg-gold-light dark:bg-gold-dark text-gold border-gold/40';
+                    }
+                }
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.ariaLabel = `Trénink ${i} z 3`;
+                btn.className = `dumbbell-btn flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border transition-all ${colorClasses}`;
+                btn.innerHTML = `${getDumbbellSVG()}<span class="text-[11px] font-semibold mt-1">${i}.</span>`;
+
+                btn.addEventListener('click', () => {
+                    state.workouts = (count === i) ? i - 1 : i;
+                    saveState();
+                    renderWorkouts();
+                });
+                container.appendChild(btn);
+            }
+        }
+
+        /**
+         * 4. Vykreslení: Čtení + 30denní heatmapa
+         */
+        function renderReading() {
+            const isRead = state.current.reading;
+            const btn = document.getElementById('btn-reading-toggle');
+            const label = document.getElementById('reading-btn-label');
+
+            if (isRead) {
+                btn.className = 'w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl font-semibold text-sm border bg-sage text-white border-sage transition-all active:scale-[0.98] mb-4 shadow-sm';
+                label.textContent = 'Dnes přečteno ✓';
+            } else {
+                btn.className = 'w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl font-semibold text-sm border bg-sage-light/70 dark:bg-sage-dark/60 text-sage border-sage/30 hover:bg-sage-light dark:hover:bg-sage-dark transition-all active:scale-[0.98] mb-4';
+                label.textContent = 'Dnes přečteno';
+            }
+
+            // Výpočet řady (historie + aktuální den)
+            const combined = [...state.readingHistory];
+            if (isRead) combined.push(true);
+            let streak = 0;
+            for (let i = combined.length - 1; i >= 0; i--) {
+                if (combined[i]) streak++;
+                else break;
+            }
+            const dayWord = streak === 1 ? 'den' : (streak >= 2 && streak <= 4 ? 'dny' : 'dní');
+            document.getElementById('reading-streak').textContent = `Řada: ${streak} ${dayWord}`;
+
+            // 30denní heatmapa
+            const heatmap = document.getElementById('reading-heatmap');
+            heatmap.innerHTML = '';
+            // Do 30 čtverečků zobrazíme uloženou historii + aktuální den jako další
+            const displaySlots = [...state.readingHistory.slice(-29), isRead];
+            for (let i = 0; i < 30; i++) {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                const hasData = i < displaySlots.length;
+                const read = hasData ? displaySlots[i] : false;
+                const isCurrent = i === displaySlots.length - 1;
+
+                cell.className = `aspect-square rounded-[5px] transition-all ${
+                    read
+                        ? 'bg-sage'
+                        : 'bg-black/[0.06] dark:bg-white/[0.08]'
+                } ${isCurrent ? 'ring-2 ring-ink/35 dark:ring-night-ink/45 ring-offset-1 ring-offset-white dark:ring-offset-night-card' : ''}`;
+
+                cell.addEventListener('click', () => {
+                    const info = document.getElementById('reading-heatmap-info');
+                    if (isCurrent) {
+                        info.textContent = `Aktuální den — ${read ? 'přečteno' : 'nepřečteno'}`;
+                    } else if (hasData) {
+                        info.textContent = `Den ${i + 1} — ${read ? 'přečteno' : 'nepřečteno'}`;
+                    } else {
+                        info.textContent = `Den ${i + 1} — zatím neuloženo`;
+                    }
+                });
+                heatmap.appendChild(cell);
+            }
+        }
+
+        /**
+         * 5. Vykreslení: Večerní checklist
+         */
+        function renderChecklist() {
+            document.querySelectorAll('.check-btn').forEach(btn => {
+                const field = btn.dataset.check;
+                const checked = Boolean(state.current[field]);
+                const circle = btn.querySelector('.check-circle');
+                const icon = btn.querySelector('.check-icon');
+                const title = btn.querySelector('.check-title');
+
+                if (checked) {
+                    circle.classList.add('bg-sage', 'border-sage');
+                    circle.classList.remove('border-black/15', 'dark:border-white/20');
+                    icon.classList.remove('opacity-0');
+                    title.classList.add('line-through', 'text-muted', 'dark:text-night-muted');
+                } else {
+                    circle.classList.remove('bg-sage', 'border-sage');
+                    circle.classList.add('border-black/15', 'dark:border-white/20');
+                    icon.classList.add('opacity-0');
+                    title.classList.remove('line-through', 'text-muted', 'dark:text-night-muted');
+                }
+            });
+        }
+
+        /**
+         * 7. Vykreslení: Váha (SVG graf + historie)
+         */
+        function renderWeightHeaderAndList() {
+            const logs = state.weightLogs;
+            const headerVal = document.getElementById('weight-header-value');
+            const wrapper = document.getElementById('weight-history-wrapper');
+            const list = document.getElementById('weight-history-list');
+
+            if (logs.length === 0) {
+                headerVal.textContent = 'Zatím nezadáno';
+                wrapper.classList.add('hidden');
+                return;
+            }
+
+            const last = logs[logs.length - 1];
+            headerVal.textContent = `Aktuálně: ${last.value.toLocaleString('cs-CZ')} kg (${last.date})`;
+            wrapper.classList.remove('hidden');
+
+            list.innerHTML = '';
+            // Zobrazit od nejnovějšího po nejstarší
+            [...logs].reverse().forEach(entry => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between text-xs bg-cream/70 dark:bg-night/70 px-3 py-2 rounded-lg';
+                li.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-ink dark:text-night-ink">${entry.value.toLocaleString('cs-CZ')} kg</span>
+                        <span class="text-muted dark:text-night-muted">${entry.date}</span>
+                    </div>
+                    <button type="button" data-del-weight="${entry.id}" aria-label="Smazat záznam"
+                        class="text-muted dark:text-night-muted hover:text-heat-red transition px-1 font-bold">
+                        ×
+                    </button>
+                `;
+                li.querySelector('button').addEventListener('click', () => {
+                    state.weightLogs = state.weightLogs.filter(item => item.id !== entry.id);
+                    saveState();
+                    renderWeight();
+                });
+                list.appendChild(li);
+            });
+        }
+
+        function renderWeightChart() {
+            const container = document.getElementById('weight-chart-container');
+            const logs = state.weightLogs;
+
+            if (logs.length === 0) {
+                container.innerHTML = '<span class="text-xs text-muted dark:text-night-muted">Zadej alespoň 1 váhu pro zobrazení grafu</span>';
+                return;
+            }
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const lineColor = '#7B9E89';
+            const textColor = isDark ? '#A3A09A' : '#6E6D6A';
+            const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+            const W = 320;
+            const H = 140;
+            const padL = 34;
+            const padR = 16;
+            const padT = 18;
+            const padB = 24;
+
+            const values = logs.map(l => l.value);
+            let minV = Math.min(...values);
+            let maxV = Math.max(...values);
+            if (minV === maxV) {
+                minV -= 1;
+                maxV += 1;
+            } else {
+                const margin = (maxV - minV) * 0.2;
+                minV -= margin;
+                maxV += margin;
+            }
+
+            const getX = (idx) => {
+                if (logs.length === 1) return padL + (W - padL - padR) / 2;
+                return padL + (idx / (logs.length - 1)) * (W - padL - padR);
+            };
+            const getY = (val) => {
+                return padT + ((maxV - val) / (maxV - minV)) * (H - padT - padB);
+            };
+
+            const points = logs.map((l, i) => ({ x: getX(i), y: getY(l.value), ...l }));
+            const polyline = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+            // Jemné osy
+            const yTopLabel = maxV.toFixed(1).replace('.', ',');
+            const yBotLabel = minV.toFixed(1).replace('.', ',');
+
+            let circlesSVG = '';
+            points.forEach((p, idx) => {
+                circlesSVG += `
+                    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${lineColor}" stroke="${isDark ? '#2A2A28' : '#FFFFFF'}" stroke-width="2" />
+                `;
+                // Popisek hodnoty u prvního, posledního nebo při malém počtu záznamů
+                if (logs.length <= 6 || idx === 0 || idx === logs.length - 1) {
+                    circlesSVG += `
+                        <text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="600" fill="${textColor}">
+                            ${p.value.toLocaleString('cs-CZ')}
+                        </text>
+                        <text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="8" fill="${textColor}">
+                            ${p.date}
+                        </text>
+                    `;
+                }
+            });
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">
+                    <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="${gridColor}" stroke-dasharray="3 3" />
+                    <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="${gridColor}" />
+                    <text x="${padL - 5}" y="${padT + 3}" text-anchor="end" font-size="8" fill="${textColor}">${yTopLabel}</text>
+                    <text x="${padL - 5}" y="${H - padB + 3}" text-anchor="end" font-size="8" fill="${textColor}">${yBotLabel}</text>
+                    ${logs.length > 1 ? `<polyline fill="none" stroke="${lineColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyline}" />` : ''}
+                    ${circlesSVG}
+                </svg>
+            `;
+        }
+
+        function renderWeight() {
+            renderWeightHeaderAndList();
+            renderWeightChart();
+        }
+
+        /**
+         * 8. Vykreslení: 90denní heatmapa
+         */
+        function getChallengeColorClass(score) {
+            if (score === 5) return 'bg-heat-green';       // 5/5 šalvějová zelená
+            if (score >= 3) return 'bg-heat-yellow';       // 3-4/5 hořčicová
+            if (score >= 1) return 'bg-heat-orange';       // 1-2/5 terakota
+            return 'bg-heat-red';                          // 0/5 starorůžová
+        }
+
+        function renderChallengeHeatmap() {
+            const days = state.challengeDays;
+            document.getElementById('challenge-counter').textContent = `Den ${days.length} / 90`;
+
+            const grid = document.getElementById('challenge-heatmap');
+            grid.innerHTML = '';
+
+            for (let i = 0; i < 90; i++) {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                const dayData = days[i];
+
+                if (dayData) {
+                    cell.className = `aspect-square rounded-[5px] transition-transform active:scale-90 ${getChallengeColorClass(dayData.score)}`;
+                    cell.ariaLabel = `Den ${dayData.day}: splněno ${dayData.score}/5 cílů`;
+                    cell.addEventListener('click', () => {
+                        document.getElementById('challenge-tooltip').textContent =
+                            `Den ${dayData.day}: splněno ${dayData.score}/5 cílů`;
+                    });
+                } else {
+                    cell.className = 'aspect-square rounded-[5px] bg-black/[0.05] dark:bg-white/[0.07] transition-transform active:scale-90';
+                    cell.ariaLabel = `Den ${i + 1}: nevyplněno`;
+                    cell.addEventListener('click', () => {
+                        document.getElementById('challenge-tooltip').textContent =
+                            `Den ${i + 1}: zatím nevyplněno`;
+                    });
+                }
+
+                grid.appendChild(cell);
+            }
+        }
+
+        function renderAll() {
+            renderHeader();
+            renderWater();
+            renderWorkouts();
+            renderReading();
+            renderChecklist();
+            renderWeight();
+            renderChallengeHeatmap();
+        }
+
+        /**
+         * Připojení událostí
+         */
+        function bindEvents() {
+            // Voda
+            document.getElementById('btn-water-stanley').addEventListener('click', () => {
+                state.current.water = Math.round((state.current.water + 1) * 100) / 100;
+                saveState();
+                renderWater();
+                renderHeader();
+            });
+
+            document.getElementById('btn-water-half').addEventListener('click', () => {
+                state.current.water = Math.round((state.current.water + 0.5) * 100) / 100;
+                saveState();
+                renderWater();
+                renderHeader();
+            });
+
+            document.getElementById('btn-water-glass').addEventListener('click', () => {
+                state.current.water = Math.round((state.current.water + 0.25) * 100) / 100;
+                saveState();
+                renderWater();
+                renderHeader();
+            });
+
+            document.getElementById('btn-water-minus').addEventListener('click', () => {
+                state.current.water = Math.max(0, Math.round((state.current.water - 0.25) * 100) / 100);
+                saveState();
+                renderWater();
+                renderHeader();
+            });
+
+            document.getElementById('btn-water-reset').addEventListener('click', () => {
+                state.current.water = 0;
+                saveState();
+                renderWater();
+                renderHeader();
+            });
+
+            // Cvičení - ruční reset týdne
+            document.getElementById('btn-workout-reset').addEventListener('click', () => {
+                state.workouts = 0;
+                saveState();
+                renderWorkouts();
+                showToast('Týdenní cvičení vynulováno');
+            });
+
+            // Čtení
+            document.getElementById('btn-reading-toggle').addEventListener('click', () => {
+                state.current.reading = !state.current.reading;
+                saveState();
+                renderReading();
+                renderHeader();
+            });
+
+            // Checklist
+            document.querySelectorAll('.check-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const field = btn.dataset.check;
+                    state.current[field] = !state.current[field];
+                    saveState();
+                    renderChecklist();
+                    renderHeader();
+                });
+            });
+
+            // Uložit den do 90denní výzvy a vynulovat 5 denních cílů
+            document.getElementById('btn-save-day').addEventListener('click', () => {
+                if (state.challengeDays.length >= 90) {
+                    showToast('Celá 90denní výzva je už splněna!');
+                    return;
+                }
+                const score = countCurrentDailyScore();
+                const dayNumber = state.challengeDays.length + 1;
+
+                state.challengeDays.push({
+                    day: dayNumber,
+                    score,
+                    date: formatShortDate()
+                });
+
+                // Uložit výsledek čtení do 30denní historie
+                state.readingHistory.push(state.current.reading);
+                if (state.readingHistory.length > 30) {
+                    state.readingHistory = state.readingHistory.slice(-30);
+                }
+
+                // Vynulovat pouze 5 denních cílů (cvičení a váha zůstávají nedotčené)
+                state.current = {
+                    water: 0,
+                    reading: false,
+                    veggies: false,
+                    sweets: false,
+                    journal: false
+                };
+
+                saveState();
+                renderAll();
+                showToast(`Den ${dayNumber} uložen (${score}/5) ✓`);
+            });
+
+            // Sbalovací karta Váha (Accordion)
+            const accBtn = document.getElementById('weight-accordion-btn');
+            const accContent = document.getElementById('weight-accordion-content');
+            const chevron = document.getElementById('weight-chevron');
+
+            accBtn.addEventListener('click', () => {
+                const isOpen = accContent.classList.toggle('open');
+                accBtn.setAttribute('aria-expanded', String(isOpen));
+                chevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            });
+
+            // Uložení váhy
+            document.getElementById('weight-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('weight-input');
+                const val = parseFloat(input.value.replace(',', '.'));
+                if (isNaN(val) || val < 20 || val > 300) {
+                    showToast('Zadej prosím platnou váhu v kg');
+                    return;
+                }
+
+                state.weightLogs.push({
+                    id: Date.now(),
+                    date: formatShortDate(),
+                    value: Math.round(val * 10) / 10
+                });
+
+                input.value = '';
+                saveState();
+                renderWeight();
+                showToast(`Váha ${val.toLocaleString('cs-CZ')} kg uložena`);
+            });
+        }
+
+        // Spuštění aplikace
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadState();
+            bindEvents();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
