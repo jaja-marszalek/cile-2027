@@ -268,4 +268,573 @@
     </section>
 
     <!-- 5. SBALOVACÍ KARTA VÁHA -->
-    <section
+    <section class="bg-white dark:bg-darkCard rounded-3xl shadow-sm border border-black/[0.03] dark:border-white/5 overflow-hidden">
+      <button id="weightAccordionBtn" class="w-full p-5 flex items-center justify-between text-left">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-gold/15 text-gold flex items-center justify-center">
+            <i data-lucide="scale" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="font-semibold text-sm">Váha</h2>
+            <p id="weightSummary" class="text-[11px] text-neutral-500 dark:text-neutral-400">Zatím žádný záznam</p>
+          </div>
+        </div>
+        <i id="weightChevron" data-lucide="chevron-down" class="w-4 h-4 text-neutral-400 transition-transform duration-200"></i>
+      </button>
+
+      <div id="weightContent" class="hidden px-5 pb-5 space-y-4 border-t border-black/5 dark:border-white/5 pt-4">
+        <div class="flex gap-2">
+          <input id="weightInput" type="number" step="0.1" inputmode="decimal" placeholder="Např. 65.4" class="flex-1 bg-cream dark:bg-darkBg rounded-xl px-3.5 py-2.5 text-sm outline-none border border-transparent focus:border-gold transition" />
+          <button id="saveWeightBtn" class="px-4 py-2.5 bg-gold text-white rounded-xl text-sm font-semibold active:scale-95 transition">
+            Uložit
+          </button>
+        </div>
+
+        <div id="weightChartContainer" class="w-full h-40 bg-cream/60 dark:bg-darkBg/60 rounded-2xl p-3 flex items-center justify-center">
+          <span class="text-xs text-neutral-400">Přidej alespoň 2 záznamy pro graf</span>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-neutral-400">
+          <span id="weightCountLabel">0 záznamů</span>
+          <button id="deleteLastWeightBtn" class="text-dustyRose hover:underline hidden">Smazat poslední</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 90DENNÍ HEATMAPA -->
+    <section class="bg-white dark:bg-darkCard rounded-3xl p-5 shadow-sm border border-black/[0.03] dark:border-white/5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-semibold text-sm">90denní výzva</h2>
+          <p class="text-[11px] text-neutral-500 dark:text-neutral-400">Klepnutím na den ho můžeš upravit</p>
+        </div>
+        <span id="challengeDayLabel" class="text-xs font-semibold text-sage">Den 1 / 90</span>
+      </div>
+
+      <div id="heatmap90" class="grid grid-cols-10 gap-1.5"></div>
+
+      <!-- Legenda -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-[10px] text-neutral-500 dark:text-neutral-400">
+        <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sage"></span> 5/5</div>
+        <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-mustard"></span> 3–4/5</div>
+        <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-terracotta"></span> 1–2/5</div>
+        <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-dustyRose"></span> 0/5</div>
+        <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-neutral-200 dark:bg-white/10"></span> Budoucí</div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBAVaQS_49sjS_DP6qfbqkE1tj--_HPEUc",
+      authDomain: "jajiny-cile-2027.firebaseapp.com",
+      projectId: "jajiny-cile-2027",
+      storageBucket: "jajiny-cile-2027.firebasestorage.app",
+      messagingSenderId: "635692051663",
+      appId: "1:635692051663:web:b2b1d08273f885e2e15bba"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // Pomocné funkce pro data
+    function toDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getWeekKey(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function formatDateCZ(key) {
+      const d = parseDateKey(key);
+      return d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'long' });
+    }
+
+    const STORAGE_KEY = 'jajiny_cile_2027_v1';
+    const todayKey = toDateKey(new Date());
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayKey = toDateKey(yesterdayDate);
+    const currentWeekKey = getWeekKey(new Date());
+
+    // Výchozí struktura dat
+    function defaultState() {
+      return {
+        startDate: todayKey,
+        days: {},      // { "YYYY-MM-DD": { water: 0, veggies: false, sweets: false, reading: false, journal: false } }
+        workouts: {},  // { "YYYY-WXX": 0..3 }
+        weights: [],   // [ { date: "YYYY-MM-DD", value: 65.4 } ]
+        theme: 'light'
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadLocalState();
+    let selectedDateKey = todayKey;
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+
+    function getDayData(key) {
+      if (!state.days[key]) {
+        state.days[key] = { water: 0, veggies: false, sweets: false, reading: false, journal: false };
+      }
+      return state.days[key];
+    }
+
+    function countDailyScore(day) {
+      if (!day) return 0;
+      let score = 0;
+      if ((day.water || 0) >= 2) score++;
+      if (day.veggies) score++;
+      if (day.sweets) score++;
+      if (day.reading) score++;
+      if (day.journal) score++;
+      return score;
+    }
+
+    function setSyncStatus(text, isSynced = false) {
+      const el = document.getElementById('syncStatus');
+      el.textContent = text;
+      if (isSynced) {
+        el.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-sage/15 text-sage';
+      } else {
+        el.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300';
+      }
+    }
+
+    async function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (currentUser) {
+        setSyncStatus('Ukládám...');
+        try {
+          await setDoc(doc(db, 'users', currentUser.uid, 'tracker', 'data'), {
+            ...state,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          setSyncStatus('Synchronizováno', true);
+        } catch (err) {
+          console.error(err);
+          setSyncStatus('Chyba sync');
+        }
+      }
+    }
+
+    // Téma
+    function applyTheme() {
+      if (state.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    // Vykreslení UI
+    function render() {
+      applyTheme();
+      const day = getDayData(selectedDateKey);
+
+      // Datum & přepínač
+      document.getElementById('currentDateLabel').textContent = formatDateCZ(selectedDateKey);
+      const btnToday = document.getElementById('btnToday');
+      const btnYesterday = document.getElementById('btnYesterday');
+      const banner = document.getElementById('editingOtherBanner');
+
+      if (selectedDateKey === todayKey) {
+        btnToday.className = 'px-3 py-1.5 text-xs font-medium rounded-lg transition bg-white dark:bg-darkCard shadow-sm text-[#2D2D2D] dark:text-white';
+        btnYesterday.className = 'px-3 py-1.5 text-xs font-medium rounded-lg transition text-neutral-500 dark:text-neutral-400';
+        banner.classList.add('hidden');
+      } else if (selectedDateKey === yesterdayKey) {
+        btnYesterday.className = 'px-3 py-1.5 text-xs font-medium rounded-lg transition bg-white dark:bg-darkCard shadow-sm text-[#2D2D2D] dark:text-white';
+        btnToday.className = 'px-3 py-1.5 text-xs font-medium rounded-lg transition text-neutral-500 dark:text-neutral-400';
+        banner.classList.add('hidden');
+      } else {
+        btnToday.className = 'px-3 py-1.5 text-xs font-medium rounded-lg transition text-neutral-500 dark:text-neutral-400';
+        btnYesterday.className = 'px-3 py-1.5 text-xs font-medium rounded-lg transition text-neutral-500 dark:text-neutral-400';
+        banner.classList.remove('hidden');
+        document.getElementById('editingOtherDate').textContent = formatDateCZ(selectedDateKey);
+      }
+
+      // Denní skóre
+      const score = countDailyScore(day);
+      document.getElementById('dailyScoreText').textContent = `${score} / 5`;
+
+      // Voda
+      const w = Number(day.water || 0);
+      document.getElementById('waterValue').textContent = w.toFixed(2).replace('.', ',');
+      const waterBar = document.getElementById('waterBar');
+      const pct = Math.min(100, (w / 3) * 100);
+      waterBar.style.width = `${pct}%`;
+
+      const waterBadge = document.getElementById('waterBadge');
+      if (w >= 3) {
+        waterBar.className = 'h-full bg-gold rounded-full transition-all duration-300';
+        waterBadge.textContent = 'Maximum!';
+        waterBadge.className = 'inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gold/20 text-gold';
+      } else if (w >= 2) {
+        waterBar.className = 'h-full bg-sage rounded-full transition-all duration-300';
+        waterBadge.textContent = 'Splněno!';
+        waterBadge.className = 'inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sage/20 text-sage';
+      } else {
+        waterBar.className = 'h-full bg-water rounded-full transition-all duration-300';
+        const rem = (2 - w).toFixed(2).replace('.', ',');
+        waterBadge.textContent = `Zbývá ${rem} l`;
+        waterBadge.className = 'inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-white/10 text-neutral-500 dark:text-neutral-400';
+      }
+
+      // Cvičení
+      const wkCount = state.workouts[currentWeekKey] || 0;
+      const workoutBadge = document.getElementById('workoutBadge');
+      if (wkCount >= 3) {
+        workoutBadge.textContent = 'Superpecka!';
+        workoutBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-gold/20 text-gold';
+      } else if (wkCount === 2) {
+        workoutBadge.textContent = 'Splněno!';
+        workoutBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sage/20 text-sage';
+      } else {
+        workoutBadge.textContent = `${wkCount} / 3`;
+        workoutBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-white/10 text-neutral-500 dark:text-neutral-400';
+      }
+
+      document.querySelectorAll('.workout-btn').forEach(btn => {
+        const idx = Number(btn.dataset.workout);
+        if (idx <= wkCount) {
+          if (wkCount >= 3 && idx === 3) {
+            btn.className = 'workout-btn h-14 rounded-2xl border-2 border-gold bg-gold/15 text-gold flex flex-col items-center justify-center gap-1 transition active:scale-95';
+          } else {
+            btn.className = 'workout-btn h-14 rounded-2xl border-2 border-sage bg-sage/15 text-sage flex flex-col items-center justify-center gap-1 transition active:scale-95';
+          }
+        } else {
+          btn.className = 'workout-btn h-14 rounded-2xl border-2 border-dashed border-neutral-200 dark:border-white/10 flex flex-col items-center justify-center gap-1 transition active:scale-95 text-neutral-300 dark:text-neutral-600';
+        }
+      });
+
+      // Checkboxy
+      toggleCheckStyle('checkReading', !!day.reading);
+      toggleCheckStyle('checkVeggies', !!day.veggies);
+      toggleCheckStyle('checkSweets', !!day.sweets);
+      toggleCheckStyle('checkJournal', !!day.journal);
+
+      document.querySelectorAll('.habit-row').forEach(row => {
+        const key = row.dataset.habit;
+        const title = row.querySelector('.habit-title');
+        if (day[key]) {
+          title.classList.add('line-through', 'opacity-50');
+        } else {
+          title.classList.remove('line-through', 'opacity-50');
+        }
+      });
+
+      // 30denní heatmapa čtení
+      const rGrid = document.getElementById('readingHeatmap');
+      rGrid.innerHTML = '';
+      let readTotal = 0;
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const k = toDateKey(d);
+        const isRead = state.days[k]?.reading;
+        if (isRead) readTotal++;
+        const cell = document.createElement('div');
+        cell.className = `h-4 rounded-sm ${isRead ? 'bg-sage' : 'bg-cream dark:bg-white/10'} ${k === selectedDateKey ? 'ring-2 ring-sageDark' : ''}`;
+        cell.title = formatDateCZ(k);
+        rGrid.appendChild(cell);
+      }
+      document.getElementById('readingStreak').textContent = `${readTotal} / 30 dní`;
+
+      // Váha
+      renderWeight();
+
+      // 90denní heatmapa
+      renderHeatmap90();
+
+      lucide.createIcons();
+    }
+
+    function toggleCheckStyle(id, checked) {
+      const btn = document.getElementById(id);
+      const icon = btn.querySelector('i');
+      if (checked) {
+        btn.className = 'w-9 h-9 rounded-full bg-sage border-2 border-sage flex items-center justify-center transition active:scale-90';
+        if (id === 'checkReading') btn.className = 'w-10 h-10 rounded-full bg-sage border-2 border-sage flex items-center justify-center transition active:scale-90';
+        icon.classList.remove('opacity-0');
+        icon.classList.add('opacity-100');
+      } else {
+        btn.className = 'w-9 h-9 rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90';
+        if (id === 'checkReading') btn.className = 'w-10 h-10 rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90';
+        icon.classList.add('opacity-0');
+        icon.classList.remove('opacity-100');
+      }
+    }
+
+    function renderHeatmap90() {
+      const grid = document.getElementById('heatmap90');
+      grid.innerHTML = '';
+      const start = parseDateKey(state.startDate || todayKey);
+      const now = parseDateKey(todayKey);
+      const dayDiff = Math.floor((now - start) / 86400000) + 1;
+      document.getElementById('challengeDayLabel').textContent = `Den ${Math.max(1, Math.min(90, dayDiff))} / 90`;
+
+      for (let i = 0; i < 90; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const k = toDateKey(d);
+        const cell = document.createElement('button');
+        cell.className = 'heatmap-cell aspect-square rounded-md flex items-center justify-center text-[9px] font-medium';
+        cell.title = `${formatDateCZ(k)}`;
+
+        const isFuture = d > now;
+        if (isFuture) {
+          cell.classList.add('bg-neutral-200/70', 'dark:bg-white/10', 'cursor-default');
+          cell.disabled = true;
+        } else {
+          const score = countDailyScore(state.days[k]);
+          if (score === 5) cell.classList.add('bg-sage', 'text-white');
+          else if (score >= 3) cell.classList.add('bg-mustard', 'text-[#2D2D2D]');
+          else if (score >= 1) cell.classList.add('bg-terracotta', 'text-white');
+          else cell.classList.add('bg-dustyRose', 'text-white');
+
+          if (k === selectedDateKey) {
+            cell.classList.add('ring-2', 'ring-offset-1', 'ring-[#2D2D2D]', 'dark:ring-white', 'dark:ring-offset-darkCard');
+          }
+          cell.addEventListener('click', () => {
+            selectedDateKey = k;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderWeight() {
+      const weights = [...(state.weights || [])].sort((a, b) => a.date.localeCompare(b.date));
+      const summary = document.getElementById('weightSummary');
+      const countLabel = document.getElementById('weightCountLabel');
+      const delBtn = document.getElementById('deleteLastWeightBtn');
+      const chartContainer = document.getElementById('weightChartContainer');
+
+      countLabel.textContent = `${weights.length} ${weights.length === 1 ? 'záznam' : (weights.length >= 2 && weights.length <= 4 ? 'záznamy' : 'záznamů')}`;
+
+      if (weights.length === 0) {
+        summary.textContent = 'Zatím žádný záznam';
+        delBtn.classList.add('hidden');
+        chartContainer.innerHTML = '<span class="text-xs text-neutral-400">Přidej alespoň 2 záznamy pro graf</span>';
+        return;
+      }
+
+      const last = weights[weights.length - 1];
+      summary.textContent = `Poslední: ${String(last.value).replace('.', ',')} kg`;
+      delBtn.classList.remove('hidden');
+
+      if (weights.length < 2) {
+        chartContainer.innerHTML = '<span class="text-xs text-neutral-400">Přidej ještě jeden záznam pro zobrazení grafu</span>';
+        return;
+      }
+
+      const vals = weights.map(w => w.value);
+      const minV = Math.min(...vals) - 0.5;
+      const maxV = Math.max(...vals) + 0.5;
+      const range = maxV - minV || 1;
+      const width = 280;
+      const height = 110;
+      const pad = 12;
+
+      const points = weights.map((w, i) => {
+        const x = pad + (i / (weights.length - 1)) * (width - pad * 2);
+        const y = height - pad - ((w.value - minV) / range) * (height - pad * 2);
+        return { x, y, val: w.value };
+      });
+
+      const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const circles = points.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#D4A359" />`).join('');
+
+      chartContainer.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
+          <path d="${pathD}" fill="none" stroke="#D4A359" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          ${circles}
+        </svg>
+      `;
+    }
+
+    // Event listeners
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      render();
+    });
+
+    document.getElementById('btnToday').addEventListener('click', () => {
+      selectedDateKey = todayKey;
+      render();
+    });
+
+    document.getElementById('btnYesterday').addEventListener('click', () => {
+      selectedDateKey = yesterdayKey;
+      render();
+    });
+
+    document.getElementById('btnBackToToday').addEventListener('click', () => {
+      selectedDateKey = todayKey;
+      render();
+    });
+
+    document.querySelectorAll('.water-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const delta = Number(btn.dataset.water);
+        const day = getDayData(selectedDateKey);
+        day.water = Math.max(0, Math.round(((day.water || 0) + delta) * 100) / 100);
+        saveState();
+        render();
+      });
+    });
+
+    document.querySelectorAll('.workout-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.workout);
+        const current = state.workouts[currentWeekKey] || 0;
+        state.workouts[currentWeekKey] = current === idx ? idx - 1 : idx;
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById('checkReading').addEventListener('click', () => {
+      const day = getDayData(selectedDateKey);
+      day.reading = !day.reading;
+      saveState();
+      render();
+    });
+
+    document.querySelectorAll('.habit-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const key = row.dataset.habit;
+        const day = getDayData(selectedDateKey);
+        day[key] = !day[key];
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById('weightAccordionBtn').addEventListener('click', () => {
+      const content = document.getElementById('weightContent');
+      const chevron = document.getElementById('weightChevron');
+      content.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    });
+
+    document.getElementById('saveWeightBtn').addEventListener('click', () => {
+      const input = document.getElementById('weightInput');
+      const val = parseFloat(input.value);
+      if (isNaN(val) || val <= 0) return;
+      state.weights = state.weights || [];
+      const existingIdx = state.weights.findIndex(w => w.date === selectedDateKey);
+      if (existingIdx >= 0) {
+        state.weights[existingIdx].value = val;
+      } else {
+        state.weights.push({ date: selectedDateKey, value: val });
+      }
+      input.value = '';
+      saveState();
+      render();
+    });
+
+    document.getElementById('deleteLastWeightBtn').addEventListener('click', () => {
+      if (!state.weights || state.weights.length === 0) return;
+      state.weights.sort((a, b) => a.date.localeCompare(b.date));
+      state.weights.pop();
+      saveState();
+      render();
+    });
+
+    // Firebase Auth
+    const authBtn = document.getElementById('authBtn');
+    const authBtnText = document.getElementById('authBtnText');
+
+    authBtn.addEventListener('click', async () => {
+      if (currentUser) {
+        if (confirm('Chceš se odhlásit z Google účtu? Lokální data v telefonu zůstanou.')) {
+          await signOut(auth);
+        }
+      } else {
+        try {
+          await signInWithPopup(auth, provider);
+        } catch (err) {
+          alert('Přihlášení se nepodařilo. Zkontroluj, jestli máš doménu přidanou ve Firebase → Authentication → Settings → Authorized domains.');
+          console.error(err);
+        }
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      if (user) {
+        authBtnText.textContent = 'Odhlásit';
+        setSyncStatus('Připojuji...');
+        const docRef = doc(db, 'users', user.uid, 'tracker', 'data');
+        unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+          if (snap.exists()) {
+            const remote = snap.data();
+            state = {
+              ...defaultState(),
+              ...remote,
+              days: { ...remote.days },
+              workouts: { ...remote.workouts },
+              weights: remote.weights || []
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            setSyncStatus('Synchronizováno', true);
+            render();
+          } else {
+            saveState();
+          }
+        }, (err) => {
+          console.error(err);
+          setSyncStatus('Chyba pravidel');
+        });
+      } else {
+        authBtnText.textContent = 'Přihlásit';
+        setSyncStatus('Lokálně');
+      }
+    });
+
+    // Start
+    render();
+  </script>
+</body>
+</html>
