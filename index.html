@@ -370,6 +370,29 @@
           <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-dustyRose"></span> 0/5</div>
           <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-neutral-200 dark:bg-white/10"></span> Neuložený</div>
         </div>
+
+        <!-- Měsíční progress bar pro cvičení -->
+        <div class="border-t border-black/5 dark:border-white/5 pt-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-xl bg-sage/15 text-sage flex items-center justify-center shrink-0">
+                <i data-lucide="dumbbell" class="w-3.5 h-3.5"></i>
+              </div>
+              <div>
+                <div class="text-xs font-semibold leading-tight">Cvičení v měsíci</div>
+                <div id="monthWorkoutMeta" class="text-[10px] text-neutral-400">4 týdny × 2</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <span id="monthWorkoutText" class="text-xs font-bold text-[#2D2D2D] dark:text-[#EAECE9]">0 / 8</span>
+              <span id="monthWorkoutBadge" class="ml-1.5 inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-white/10 text-neutral-500 dark:text-neutral-400">0 %</span>
+            </div>
+          </div>
+
+          <div class="h-2.5 w-full bg-cream dark:bg-darkBg rounded-full overflow-hidden">
+            <div id="monthWorkoutBar" class="h-full bg-sage rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -656,6 +679,49 @@
       }
     }
 
+    function getMonthWeekKeys(year, month) {
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const weeks = [];
+      for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+        const d = new Date(year, month, dayNum);
+        if (d.getDay() === 4) { // čtvrtek → ISO týden patří do tohoto měsíce
+          weeks.push(getWeekKey(d));
+        }
+      }
+      return weeks;
+    }
+
+    function renderMonthWorkoutBar(year, month) {
+      const weeks = getMonthWeekKeys(year, month);
+      const target = weeks.length * 2;
+      const done = weeks.reduce((sum, wk) => sum + (state.workouts[wk] || 0), 0);
+      const pct = target > 0 ? Math.round((done / target) * 100) : 0;
+
+      const meta = document.getElementById('monthWorkoutMeta');
+      const weekLabel = (weeks.length >= 2 && weeks.length <= 4) ? 'týdny' : 'týdnů';
+      meta.textContent = `${weeks.length} ${weekLabel} × 2 tréninky`;
+
+      document.getElementById('monthWorkoutText').textContent = `${done} / ${target}`;
+
+      const bar = document.getElementById('monthWorkoutBar');
+      const badge = document.getElementById('monthWorkoutBadge');
+      bar.style.width = `${Math.min(100, pct)}%`;
+
+      if (done > target) {
+        bar.className = 'h-full bg-gold rounded-full transition-all duration-300';
+        badge.textContent = `${pct} % · Superpecka!`;
+        badge.className = 'ml-1.5 inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gold/20 text-gold';
+      } else if (done === target && target > 0) {
+        bar.className = 'h-full bg-sage rounded-full transition-all duration-300';
+        badge.textContent = '100 % · Splněno!';
+        badge.className = 'ml-1.5 inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sage/20 text-sage';
+      } else {
+        bar.className = 'h-full bg-sage rounded-full transition-all duration-300';
+        badge.textContent = `${pct} %`;
+        badge.className = 'ml-1.5 inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-white/10 text-neutral-500 dark:text-neutral-400';
+      }
+    }
+
     function getMonthStats(year, month) {
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       let savedCount = 0;
@@ -796,6 +862,8 @@
 
         monthGrid.appendChild(cell);
       }
+
+      renderMonthWorkoutBar(currentYear, viewedMonth);
     }
 
     function renderWeight() {
