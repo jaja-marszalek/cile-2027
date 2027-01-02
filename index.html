@@ -215,7 +215,39 @@
       </div>
     </section>
 
-    <!-- 3. VEČERNÍ CHECKLIST (Čtení, Zelenina, Sladké, Deník) -->
+    <!-- 3. ZELENINA (400 g) -->
+    <section class="bg-white dark:bg-darkCard rounded-3xl p-5 shadow-sm border border-black/[0.03] dark:border-white/5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-sage/15 text-sage flex items-center justify-center shrink-0">
+            <i data-lucide="salad" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="veggiesTitle" class="font-semibold text-sm">Zelenina (400 g)</h2>
+            <p id="veggiesRemaining" class="text-[11px] text-neutral-500 dark:text-neutral-400">Zbývá 400 g</p>
+          </div>
+        </div>
+        <span id="veggiesBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-white/10 text-neutral-500 dark:text-neutral-400 shrink-0">
+          0 / 400 g
+        </span>
+      </div>
+
+      <div class="h-3 w-full bg-cream dark:bg-darkBg rounded-full overflow-hidden">
+        <div id="veggiesBar" class="h-full bg-sage rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input id="veggiesInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Např. 150 g" class="flex-1 min-w-0 bg-cream dark:bg-darkBg rounded-xl px-3.5 py-2.5 text-sm outline-none border border-transparent focus:border-sage transition" />
+        <button id="addVeggiesBtn" class="px-4 py-2.5 bg-sage text-white rounded-xl text-sm font-semibold active:scale-95 transition shrink-0">
+          + Přidat
+        </button>
+        <button id="resetVeggiesBtn" title="Vynulovat zeleninu" class="hidden p-2.5 rounded-xl bg-cream dark:bg-darkBg text-neutral-500 dark:text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition shrink-0">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. VEČERNÍ CHECKLIST (Čtení, Sladké, Deník) -->
     <section class="bg-white dark:bg-darkCard rounded-3xl p-2 shadow-sm border border-black/[0.03] dark:border-white/5 divide-y divide-black/5 dark:divide-white/5">
       <!-- Čtení -->
       <div class="flex items-center justify-between p-3.5 cursor-pointer habit-row" data-habit="reading">
@@ -229,22 +261,6 @@
           </div>
         </div>
         <button id="checkReading" class="w-9 h-9 rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90 pointer-events-none">
-          <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
-        </button>
-      </div>
-
-      <!-- Zelenina -->
-      <div class="flex items-center justify-between p-3.5 cursor-pointer habit-row" data-habit="veggies">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-xl bg-sage/15 text-sage flex items-center justify-center">
-            <i data-lucide="salad" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <div class="text-sm font-medium habit-title">Zelenina (400 g)</div>
-            <div class="text-[11px] text-neutral-400">Denní dávka splněna</div>
-          </div>
-        </div>
-        <button id="checkVeggies" class="w-9 h-9 rounded-full border-2 border-neutral-200 dark:border-white/15 flex items-center justify-center transition active:scale-90 pointer-events-none">
           <i data-lucide="check" class="w-4 h-4 text-white opacity-0 transition-opacity"></i>
         </button>
       </div>
@@ -477,9 +493,15 @@
 
     function getDayData(key) {
       if (!state.days[key]) {
-        state.days[key] = { water: 0, veggies: false, sweets: false, reading: false, journal: false, saved: false };
+        state.days[key] = { water: 0, veggies: false, veggiesGrams: 0, sweets: false, reading: false, journal: false, saved: false };
       }
       return state.days[key];
+    }
+
+    function getVeggiesGrams(day) {
+      if (!day) return 0;
+      if (typeof day.veggiesGrams === 'number') return day.veggiesGrams;
+      return day.veggies ? 400 : 0;
     }
 
     function countDailyScore(day) {
@@ -614,9 +636,39 @@
         }
       });
 
+      // Zelenina (gramy)
+      const vegGrams = getVeggiesGrams(day);
+      const vegTarget = 400;
+      const vegRem = Math.max(0, vegTarget - vegGrams);
+      const vegDone = vegGrams >= vegTarget;
+      const veggiesTitle = document.getElementById('veggiesTitle');
+      const veggiesRemaining = document.getElementById('veggiesRemaining');
+      const veggiesBadge = document.getElementById('veggiesBadge');
+      const veggiesBar = document.getElementById('veggiesBar');
+      const resetVeggiesBtn = document.getElementById('resetVeggiesBtn');
+
+      veggiesBar.style.width = `${Math.min(100, (vegGrams / vegTarget) * 100)}%`;
+      if (vegDone) {
+        veggiesTitle.classList.add('line-through', 'opacity-50');
+        veggiesRemaining.textContent = vegGrams > vegTarget
+          ? `Splněno! (+${vegGrams - vegTarget} g navíc)`
+          : 'Denní dávka splněna!';
+        veggiesBadge.textContent = `${vegGrams} g ✓`;
+        veggiesBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sage/20 text-sage shrink-0';
+      } else {
+        veggiesTitle.classList.remove('line-through', 'opacity-50');
+        veggiesRemaining.textContent = `Zbývá ${vegRem} g`;
+        veggiesBadge.textContent = `${vegGrams} / ${vegTarget} g`;
+        veggiesBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-white/10 text-neutral-500 dark:text-neutral-400 shrink-0';
+      }
+      if (vegGrams > 0) {
+        resetVeggiesBtn.classList.remove('hidden');
+      } else {
+        resetVeggiesBtn.classList.add('hidden');
+      }
+
       // Checkboxy
       toggleCheckStyle('checkReading', !!day.reading);
-      toggleCheckStyle('checkVeggies', !!day.veggies);
       toggleCheckStyle('checkSweets', !!day.sweets);
       toggleCheckStyle('checkJournal', !!day.journal);
 
@@ -946,6 +998,37 @@
         saveState();
         render();
       });
+    });
+
+    function addVeggiesFromInput() {
+      const input = document.getElementById('veggiesInput');
+      const raw = input.value.trim().replace(/\s+/g, '').replace(',', '.');
+      if (!/^\d+(\.\d+)?$/.test(raw)) return;
+      const delta = Math.round(parseFloat(raw));
+      if (isNaN(delta) || delta <= 0) return;
+      const day = getDayData(selectedDateKey);
+      const next = getVeggiesGrams(day) + delta;
+      day.veggiesGrams = next;
+      day.veggies = next >= 400;
+      input.value = '';
+      saveState();
+      render();
+    }
+
+    document.getElementById('addVeggiesBtn').addEventListener('click', addVeggiesFromInput);
+    document.getElementById('veggiesInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addVeggiesFromInput();
+      }
+    });
+
+    document.getElementById('resetVeggiesBtn').addEventListener('click', () => {
+      const day = getDayData(selectedDateKey);
+      day.veggiesGrams = 0;
+      day.veggies = false;
+      saveState();
+      render();
     });
 
     document.querySelectorAll('.habit-row').forEach(row => {
